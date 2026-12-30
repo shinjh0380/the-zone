@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Zone · 복귀 카드 시안</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef1ef;color:#182b29;font:15px/1.65 "Segoe UI","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:800px;margin:auto;padding:clamp(16px,6vw,68px) 16px}
+header,nav,footer,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{margin:0 0 24px}
+header strong{font-size:21px;letter-spacing:-.6px}
+header svg{color:#006a55}
+small,.hint,time{color:#526663;font-size:13px}
+header small,time,.push{margin-left:auto}
+article{background:white;border:1px solid #cdd6d3;border-radius:10px;overflow:hidden;box-shadow:0 10px 30px #1d302808}
+nav{padding:10px 16px;background:#f7f9f8;border-bottom:1px solid #dfe6e3}
+nav span{margin-right:auto;font:14px Consolas,monospace;color:#435954}
+button{border:1px solid #c5cfcb;border-radius:5px;background:#fff;color:inherit;cursor:pointer;padding:7px 14px;font:inherit;font-size:14px;font-weight:600}
+button:hover{background:#e9f1ed}
+nav button{font-size:13px;padding:5px 10px}
+button.primary{background:#086654;color:#fff;border-color:#086654}
+button.primary:hover{background:#014c3d}
+button.danger{color:#a32d26}
+button:focus-visible,textarea:focus{outline:3px solid #10806e;outline-offset:3px}
+section{padding:clamp(18px,5vw,44px)}
+h1{margin:0;font-size:24px;letter-spacing:-.8px}
+h1:focus{outline:none}
+label,dt{display:block;font-weight:600;margin:24px 0 7px;color:#125f53;font-size:14px}
+textarea{display:block;background:#fafcfb;width:100%;font:inherit;color:inherit;resize:vertical;min-height:78px;padding:10px 12px;border-radius:5px;border:1px solid #adbfba}
+footer{border-top:1px solid #dfe6e3;margin-top:28px;padding-top:18px}
+dd{margin:0;font-size:17px;white-space:pre-wrap}
+p{margin:14px 0 0}
+[hidden]{display:none}
+[role=alert]{color:#9c2a28}
+@media(max-width:540px){nav span,footer small,time{width:100%}footer{gap:8px}button{padding:7px 10px}}
+</style>
+<main>
+  <header>
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M3 12V4h21L4 24h21v-8"/><path d="M4 16v1m20-6v1"/></svg>
+    <strong>The Zone</strong><small>복귀 카드 · 화면 시안</small>
+  </header>
+  <article>
+    <nav aria-label="시안용 명령 팔레트">
+      <span>▸ orders-service</span>
+      <button id="pause">잠시 멈추기</button><button id="resume">이어 보기</button>
+    </nav>
+    <section id="write">
+      <h1 id="editTitle">잠시 멈추기</h1>
+      <form novalidate>
+        <label for="fact">무엇을 확인했나요?</label>
+        <textarea id="fact" rows="2" placeholder="확인한 사실이나 마지막 판단과 그 근거"></textarea>
+        <label for="next">다음에 무엇을 확인할까요?</label>
+        <textarea id="next" rows="2" placeholder="돌아와서 할 첫 검증이나 아직 남은 질문"></textarea>
+        <p role="alert" id="problem"></p>
+        <footer><small>Ctrl + Enter로 저장 · Esc로 취소</small>
+          <button type="button" class="push" id="cancel">취소</button>
+          <button class="primary">남기고 닫기</button>
+        </footer>
+      </form>
+    </section>
+    <section id="read" hidden>
+      <div class="row"><h1 tabindex="-1">이어 보기</h1><time></time></div>
+      <dl>
+        <dt>마지막 판단과 근거</dt><dd></dd>
+        <dt>다음 확인</dt><dd></dd>
+      </dl>
+      <footer><button id="erase" class="danger">삭제</button>
+        <button id="edit" class="push">수정</button><button id="back" class="primary">편집기로 돌아가기</button></footer>
+    </section>
+    <section id="confirm" hidden>
+      <h1>복귀 카드를 삭제할까요?</h1>
+      <p>이 폴더의 카드 한 장이 삭제됩니다. 되돌릴 수 없습니다.</p>
+      <footer><button id="keep" class="push">취소</button><button id="remove" class="danger">삭제하기</button></footer>
+    </section>
+    <section id="empty" hidden>
+      <h1 tabindex="-1">아직 남긴 카드가 없습니다.</h1>
+      <footer><button class="push" id="closeEmpty">닫기</button><button class="primary" id="create">카드 작성</button></footer>
+    </section>
+    <section id="closed" hidden>
+      <h1 tabindex="-1">편집기로 돌아왔습니다.</h1><p id="result"></p>
+    </section>
+  </article>
+  <p class="hint">위 두 명령은 VS Code 명령 팔레트를 대신합니다. 예시로 시작하며 모든 변경은 이 탭에서만 유지됩니다. 새로고침하면 초기화됩니다.</p>
+</main>
+<script>
+const $ = id => document.getElementById(id)
+const form = document.querySelector('form')
+const fields = [$('fact'), $('next')]
+let card = null, mode, origin
+function show(id) {
+  mode = id
+  for (const s of document.querySelectorAll('section')) s.hidden = s.id !== id
+  if (id === 'read') {
+    document.querySelector('time').textContent = '마지막 수정 ' + card.date
+    document.querySelectorAll('dd').forEach((d,i) => d.textContent = card.lines[i])
+  }
+  const target = id === 'write' ? fields[0] : id === 'confirm' ? $('keep') : $(id).querySelector('h1')
+  target.focus()
+}
+function write(from, lines = card?.lines || ['', '']) {
+  origin = from
+  $('editTitle').textContent = card ? '복귀 카드 수정' : '잠시 멈추기'
+  $('problem').textContent = ''
+  fields.forEach((field,i) => field.value = lines[i])
+  show('write')
+}
+function closeCard(message) {
+  $('result').textContent = message
+  show('closed')
+}
+function cancel() {
+  if (mode === 'write' && origin === 'read' || mode === 'confirm') show('read')
+  else if (mode === 'write' && origin === 'empty') show('empty')
+  else if (mode !== 'closed') closeCard('상단의 명령으로 카드를 다시 열 수 있습니다.')
+}
+$('pause').onclick = () => {
+  if (mode === 'closed') write('closed')
+  else if (mode === 'read' || mode === 'empty') write(mode)
+  else if (mode === 'write') fields[0].focus()
+  else $('keep').focus()
+}
+$('resume').onclick = () => {
+  if (mode === 'write') fields[0].focus()
+  else if (mode === 'confirm') $('keep').focus()
+  else show(card ? 'read' : 'empty')
+}
+$('create').onclick = $('edit').onclick = () => write(mode)
+$('cancel').onclick = $('back').onclick = $('keep').onclick = $('closeEmpty').onclick = cancel
+$('erase').onclick = () => show('confirm')
+$('remove').onclick = () => {
+  card = null
+  closeCard('카드를 삭제했습니다. ‘이어 보기’에서 빈 상태를 확인해 보세요.')
+}
+form.onsubmit = event => {
+  event.preventDefault()
+  const lines = fields.map(f => f.value.trim())
+  for (const [i,line] of lines.entries()) {
+    if (!line || [...line].length > 280 || /[\r\n]/.test(line)) {
+      $('problem').textContent = (i ? '다음 확인을' : '마지막 판단과 근거를') + ' 한 줄로 1~280자 입력해 주세요.'
+      fields[i].focus()
+      return
+    }
+  }
+  if (!card || lines.some((v,i) => v !== card.lines[i])) {
+    card = {lines, date: new Date().toLocaleString('ko-KR')}
+  }
+  closeCard('‘이어 보기’를 눌러 방금 남긴 두 줄을 확인하세요.')
+}
+document.addEventListener('keydown', e => {
+  if (e.isComposing || e.keyCode === 229 || e.repeat) return
+  if (e.key === 'Escape') cancel()
+  if (mode !== 'write' || !fields.includes(e.target) || e.key !== 'Enter') return
+  e.preventDefault()
+  if (e.ctrlKey) form.requestSubmit()
+  else if (e.target === fields[0]) fields[1].focus()
+  else form.querySelector('.primary').focus()
+})
+write('closed', ['단일 요청은 정상. 재시도할 때만 주문이 두 번 저장된다.',
+  '두 요청의 키를 비교한다. 같으면 중복 검사, 다르면 키 생성 경로부터 확인한다.'])
+</script>
+</html>

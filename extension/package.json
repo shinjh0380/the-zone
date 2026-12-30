@@ -64,7 +64,7 @@
     "@types/vscode": "1.100.0",
     "@vscode/test-cli": "^0.0.16",
     "@vscode/test-electron": "^2.5.2",
-    "@vscode/vsce": "^4.1.1",
+    "@vscode/vsce": "4.1.2-15",
     "typescript": "^5.8.3"
   },
   "overrides": {

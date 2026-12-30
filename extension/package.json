@@ -1,0 +1,70 @@
+{
+  "name": "the-zone-return-card",
+  "displayName": "The Zone",
+  "description": "마지막 판단과 다음 검증을 두 줄로 남기고, 원할 때만 몰입 회복을 기록합니다.",
+  "publisher": "the-zone-local",
+  "version": "0.2.5",
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "main": "./out/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": {
+      "supported": false
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "theZone.pause",
+        "category": "The Zone",
+        "title": "잠시 멈추기"
+      },
+      {
+        "command": "theZone.resume",
+        "category": "The Zone",
+        "title": "이어 보기"
+      },
+      {
+        "command": "theZone.experiment",
+        "category": "The Zone",
+        "title": "실험 기록"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "theZone.pause",
+        "key": "ctrl+alt+shift+m",
+        "when": "isWindows && editorTextFocus"
+      },
+      {
+        "command": "theZone.resume",
+        "key": "ctrl+alt+shift+r",
+        "when": "isWindows && editorTextFocus"
+      },
+      {
+        "command": "theZone.experiment",
+        "key": "ctrl+alt+shift+e",
+        "when": "isWindows && editorTextFocus"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/build-experiment.cjs",
+    "test:unit": "node --test test/card.test.cjs test/experiment.test.cjs",
+    "test:host": "vscode-test",
+    "test": "npm run build && npm run test:unit && npm run test:host",
+    "package": "npm run build && vsce package --allow-missing-repository --skip-license --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "1.100.0",
+    "@vscode/test-cli": "^0.0.16",
+    "@vscode/test-electron": "^2.5.2",
+    "@vscode/vsce": "^4.1.1",
+    "typescript": "^5.8.3"
+  }
+}

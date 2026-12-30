@@ -1,0 +1,14 @@
+**/*
+!package.json
+!README.md
+!out/extension.js
+!out/experiment.js
+!out/trials.js
+!out/experiment/form.html
+!out/experiment/form.css
+!out/experiment/form.js
+!out/panel.js
+!out/card.js
+!out/html.js
+!media/card.js
+!media/card.css
